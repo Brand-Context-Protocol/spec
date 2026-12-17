@@ -1,17 +1,27 @@
-# Default owners for everything in the repo
+# Brand-Context-Protocol/spec CODEOWNERS (Option 1 Auto Lane)
+# Last matching pattern wins. Fail-closed default: normative spec, schemas, validator,
+# examples, conformance tests, licenses, governance, and CI require @Bruiserhq.
 *                           @Bruiserhq
 
-# Spec and schema — maintainer review required
+# --- Tier 0: Internal Guides & Non-Normative Docs (unassigned so encoded-reviewer[bot] can approve) ---
+/AGENTS.md
+/README.md
+/CONTRIBUTING.md
+/CHANGELOG.md
+
+# --- Tier 3: Normative Spec, Schemas, Validator, Vectors, Licenses & CI (Permanent Human Gate) ---
 /SPEC.md                    @Bruiserhq
-/spec/                      @Bruiserhq
-
-# Reference implementation
-/reference/                 @Bruiserhq
-
-# Licenses — do not edit without maintainer approval
+/spec/**                    @Bruiserhq
+/schema/**                  @Bruiserhq
+/validator/**               @Bruiserhq
+/examples/**                @Bruiserhq
+/tests/**                   @Bruiserhq
+/scripts/**                 @Bruiserhq
 /LICENSE-SPEC               @Bruiserhq
 /LICENSE-CODE               @Bruiserhq
-
-# CI workflows and JSON schema — maintainer review required
-/.github/workflows/         @Bruiserhq
-/schema/                    @Bruiserhq
+/GOVERNANCE.md              @Bruiserhq
+/CODE_OF_CONDUCT.md         @Bruiserhq
+/CODEOWNERS                 @Bruiserhq
+/.github/**                 @Bruiserhq
+/package.json               @Bruiserhq
+/package-lock.json          @Bruiserhq
