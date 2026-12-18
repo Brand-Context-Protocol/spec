@@ -1,37 +1,9 @@
 name: Schema contract
 
 on:
-  pull_request:
-    paths:
-      - 'schema/**'
-      - 'examples/**'
-      - 'tests/**'
-      - 'scripts/test-visual-schema.sh'
-      - 'scripts/test-revision-extension.sh'
-      - 'scripts/test-revision-vectors.mjs'
-      - 'scripts/test-affordance-contract.*'
-      - 'SPEC.md'
-      - 'spec/**'
-      - 'validator/**'
-      - 'package*.json'
-      - 'tests/bcp-2.test.cjs'
-      - '.github/workflows/schema-contract.yml'
+  pull_request: {}
   push:
     branches: [main]
-    paths:
-      - 'schema/**'
-      - 'examples/**'
-      - 'tests/**'
-      - 'scripts/test-visual-schema.sh'
-      - 'scripts/test-revision-extension.sh'
-      - 'scripts/test-revision-vectors.mjs'
-      - 'scripts/test-affordance-contract.*'
-      - 'SPEC.md'
-      - 'spec/**'
-      - 'validator/**'
-      - 'package*.json'
-      - 'tests/bcp-2.test.cjs'
-      - '.github/workflows/schema-contract.yml'
 
 permissions:
   contents: read
