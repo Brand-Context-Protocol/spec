@@ -43,7 +43,7 @@ for (const [index, file] of files.entries()) {
   const text = readFileSync(file, 'utf8');
   const frontmatter = text.match(/^---\n([\s\S]*?)\n---/);
   assert.ok(frontmatter, file);
-  const expectedVersion = file === 'examples/registry-backed-root.md' ? '1.1.0' : '2.0.0';
+  const expectedVersion = file === 'examples/registry-backed-root.md' ? '1.1.0' : '2.1.0';
   assert.match(frontmatter[1], new RegExp(`^bcp_version: "${expectedVersion.replaceAll('.', '\\.')}"$`, 'm'), file);
   assert.doesNotMatch(text, /^agent_first_action:|^## (?:Agent Instructions|Agent default behavior|For agents)$/im, file);
   assert.doesNotMatch(text, /authoritative over (?:general )?training data|binding brand law/i, file);

@@ -1,0 +1,617 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://brandcontextprotocol.dev/schema/2.0/audio.schema.json",
+  "title": "BCP 2.1 audio.md structured blocks",
+  "description": "Optional schema for BCP audio.md daughter files. Defines a pure pointer model for verified brand-hosted audio assets, vendor-neutral hosted AI voice pointers, per-section evidence status, and rights, consent, and AI limits.",
+  "type": "object",
+  "properties": {
+    "sonic_logos": {
+      "$ref": "#/$defs/sonicLogos"
+    },
+    "voiceover_and_agents": {
+      "$ref": "#/$defs/voiceoverAndAgents"
+    },
+    "music_direction": {
+      "$ref": "#/$defs/musicDirection"
+    },
+    "sound_effects": {
+      "$ref": "#/$defs/soundEffects"
+    },
+    "rights_and_limits": {
+      "$ref": "#/$defs/rightsAndLimits"
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Brand-specific or vendor-specific fields not covered by the core audio schema. Consumers MUST ignore extension fields they do not recognize.",
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "evidenceStatus": {
+      "type": "string",
+      "enum": [
+        "brand_declared",
+        "brand_confirmed",
+        "observed",
+        "inferred"
+      ],
+      "description": "Authority of the audio guidance, matching visual.md. Inferred values MUST NOT be represented as binding brand truth."
+    },
+    "forbiddenSecretOrEmbeddedKeys": {
+      "not": {
+        "anyOf": [
+          { "required": ["api_key"] },
+          { "required": ["secret"] },
+          { "required": ["token"] },
+          { "required": ["access_token"] },
+          { "required": ["private_key"] },
+          { "required": ["authorization"] },
+          { "required": ["bearer_token"] },
+          { "required": ["audio_base64"] },
+          { "required": ["audio_data"] },
+          { "required": ["data_uri"] }
+        ]
+      }
+    },
+    "audioAssetVariant": {
+      "allOf": [
+        { "$ref": "#/$defs/forbiddenSecretOrEmbeddedKeys" }
+      ],
+      "type": "object",
+      "required": [
+        "format",
+        "url",
+        "sha256"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "wav",
+            "mp3",
+            "flac",
+            "aac",
+            "m4a",
+            "ogg",
+            "opus",
+            "aiff"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Brand-hosted HTTPS URL where the audio asset is served. HTTP and data URIs are not permitted."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Lowercase 64-character SHA-256 hash of the asset bytes for integrity verification."
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sample_rate_hz": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "channels": {
+          "type": "string",
+          "enum": [
+            "mono",
+            "stereo",
+            "surround"
+          ]
+        },
+        "loudness_lufs": {
+          "type": "number"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "active_through": {
+          "type": "string",
+          "format": "date",
+          "description": "Optional expiration date (ISO 8601). Consumers MUST NOT use this asset after this date."
+        },
+        "fallback": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional identifier of a fallback asset or mark to use after active_through expires."
+        },
+        "reference_only": {
+          "type": "boolean",
+          "description": "Indicates the linked asset is for reference only and must not be reused or cloned without authorization."
+        }
+      },
+      "additionalProperties": false
+    },
+    "aiVoicePointer": {
+      "allOf": [
+        { "$ref": "#/$defs/forbiddenSecretOrEmbeddedKeys" }
+      ],
+      "type": "object",
+      "required": [
+        "platform",
+        "voice_id",
+        "locale",
+        "approved_channels"
+      ],
+      "properties": {
+        "platform": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Vendor-neutral voice platform identifier (e.g., elevenlabs, cartesia, openai, or any provider)."
+        },
+        "voice_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Provider-scoped voice identifier. Never embed API keys or private credentials."
+        },
+        "locale": {
+          "type": "string",
+          "minLength": 2,
+          "description": "BCP 47 language or locale tag (e.g., en-US, en-GB, fr-FR)."
+        },
+        "region": {
+          "type": "string",
+          "description": "Optional regional availability or accent scope."
+        },
+        "approved_channels": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "label": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "active_through": {
+          "type": "string",
+          "format": "date"
+        },
+        "fallback": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notes": {
+          "type": "string"
+        },
+        "evidence_status": {
+          "$ref": "#/$defs/evidenceStatus"
+        }
+      },
+      "additionalProperties": false
+    },
+    "sonicMark": {
+      "type": "object",
+      "required": [
+        "variants"
+      ],
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "usage_context": {
+          "type": "string"
+        },
+        "active_through": {
+          "type": "string",
+          "format": "date"
+        },
+        "fallback": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_status": {
+          "$ref": "#/$defs/evidenceStatus"
+        },
+        "variants": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/audioAssetVariant"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "sonicLogos": {
+      "type": "object",
+      "properties": {
+        "evidence_status": {
+          "$ref": "#/$defs/evidenceStatus"
+        },
+        "generation_policy": {
+          "type": "string",
+          "enum": [
+            "official_assets_only",
+            "generation_permitted"
+          ],
+          "description": "Whether AI tools may generate sonic logo lookalikes or must use only verified official files."
+        },
+        "usage_rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "forbidden_modifications": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "marks": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/sonicMark"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "pronunciationEntry": {
+      "type": "object",
+      "required": [
+        "term"
+      ],
+      "properties": {
+        "term": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "brand_name",
+            "product_name",
+            "acronym",
+            "regional_term",
+            "person",
+            "other"
+          ]
+        },
+        "phonetic": {
+          "type": "string"
+        },
+        "ipa": {
+          "type": "string"
+        },
+        "locale": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "voiceoverAndAgents": {
+      "type": "object",
+      "properties": {
+        "evidence_status": {
+          "$ref": "#/$defs/evidenceStatus"
+        },
+        "recorded_voiceover": {
+          "type": "object",
+          "properties": {
+            "persona": {
+              "type": "string"
+            },
+            "pacing": {
+              "type": "string"
+            },
+            "cadence": {
+              "type": "string"
+            },
+            "tone_and_delivery": {
+              "type": "string"
+            },
+            "sample_references": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/audioAssetVariant"
+              }
+            },
+            "evidence_status": {
+              "$ref": "#/$defs/evidenceStatus"
+            }
+          },
+          "additionalProperties": false
+        },
+        "live_voice_agents": {
+          "type": "object",
+          "properties": {
+            "supported_surfaces": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "persona": {
+              "type": "string"
+            },
+            "pacing": {
+              "type": "string"
+            },
+            "turn_taking": {
+              "type": "object",
+              "properties": {
+                "barge_in_allowed": {
+                  "type": "boolean"
+                },
+                "pause_tolerance": {
+                  "type": "string"
+                },
+                "response_length": {
+                  "type": "string"
+                },
+                "escalation_handoff": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "ai_disclosure": {
+              "type": "object",
+              "properties": {
+                "required": {
+                  "type": "boolean"
+                },
+                "timing": {
+                  "type": "string"
+                },
+                "disclosure_text": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "evidence_status": {
+              "$ref": "#/$defs/evidenceStatus"
+            }
+          },
+          "additionalProperties": false
+        },
+        "pronunciation_guide": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pronunciationEntry"
+          }
+        },
+        "spoken_styles_to_avoid": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Spoken delivery patterns to avoid, tracked separately from written voice.md rules."
+        },
+        "approved_ai_voices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/aiVoicePointer"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "musicDirection": {
+      "type": "object",
+      "properties": {
+        "evidence_status": {
+          "$ref": "#/$defs/evidenceStatus"
+        },
+        "mood": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "energy": {
+          "type": "string"
+        },
+        "instrumentation": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "styles_to_avoid": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ai_generated_music_policy": {
+          "type": "string",
+          "enum": [
+            "prohibited",
+            "permitted_with_review",
+            "permitted_non_hero",
+            "permitted"
+          ]
+        },
+        "licensing_notes": {
+          "type": "string"
+        },
+        "reference_tracks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/audioAssetVariant"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "soundCue": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "active_through": {
+          "type": "string",
+          "format": "date"
+        },
+        "fallback": {
+          "type": "string",
+          "minLength": 1
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/audioAssetVariant"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "soundEffects": {
+      "type": "object",
+      "properties": {
+        "evidence_status": {
+          "$ref": "#/$defs/evidenceStatus"
+        },
+        "character": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ui_alerts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/soundCue"
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/soundCue"
+          }
+        },
+        "ambient_cues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/soundCue"
+          }
+        },
+        "quiet_mode_and_accessibility": {
+          "type": "object",
+          "properties": {
+            "quiet_mode_policy": {
+              "type": "string"
+            },
+            "respect_system_mute": {
+              "type": "boolean"
+            },
+            "non_audio_fallback_required": {
+              "type": "boolean"
+            },
+            "max_loudness_lufs": {
+              "type": "number"
+            },
+            "accessibility_notes": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "forbidden_sounds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "rightsAndLimits": {
+      "type": "object",
+      "properties": {
+        "evidence_status": {
+          "$ref": "#/$defs/evidenceStatus"
+        },
+        "voice_cloning_policy": {
+          "type": "string",
+          "enum": [
+            "prohibited",
+            "explicit_authorization_and_consent_required"
+          ]
+        },
+        "sample_reference_default": {
+          "type": "string",
+          "enum": [
+            "reference_only"
+          ],
+          "description": "Linked voice samples default to reference-only and must never be fed into voice-cloning tools without explicit brand authorization and recorded talent consent."
+        },
+        "talent_likeness_limits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "approved_channels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "territories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rights_valid_through": {
+          "type": "string",
+          "format": "date"
+        },
+        "ai_training_policy": {
+          "type": "string",
+          "enum": [
+            "prohibited",
+            "explicit_authorization_required"
+          ]
+        },
+        "consent_requirements": {
+          "type": "string"
+        },
+        "license_notice": {
+          "type": "string",
+          "description": "Explicit notice that naming or linking a track, voice, or sound asset never grants a license."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

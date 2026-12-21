@@ -1,7 +1,7 @@
 ---
 parent: /.well-known/brand.md
 file_type: representation
-bcp_version: "2.0.0"
+bcp_version: "2.1.0"
 last_updated: "2026-10-12"
 consumer_agents: [ChatGPT, Claude, Perplexity, Gemini, agentic commerce]
 ---

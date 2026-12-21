@@ -1,6 +1,6 @@
 ---
-bcp_version: "2.0.0"
-tree_version: "2.0.3"
+bcp_version: "2.1.0"
+tree_version: "2.1.0"
 brand_name: ACME Corporation
 file_type: root
 domain: acme.example.com
@@ -8,12 +8,13 @@ category: Consumer products and industrial devices
 tagline: "If it exists, we make it. If it doesn't, we make it anyway."
 default_locale: en-US
 supported_locales: [en-US]
-last_updated: "2026-11-13"
+last_updated: "2026-12-21"
 commerce: /.well-known/brand/commerce.md
 daughter_files:
   voice: /.well-known/brand/voice.md
   voice_anti_ai: /.well-known/brand/voice/anti-ai.md
   visual: /.well-known/brand/visual.md
+  audio: /.well-known/brand/audio.md
   values: /.well-known/brand/values.md
   boundaries: /.well-known/brand/boundaries.md
   claims: /.well-known/brand/claims.md
@@ -48,9 +49,11 @@ We are the only manufacturer willing to ship a functioning trebuchet, a box of d
 
 ## Package map
 
-This fictional reference package demonstrates the eight required BCP 2.0 files. `onboarding.md` explains safe browsing and connected use; `claims.md` separates use classification, evidence, and brand approval. The commerce and anti-AI files are optional extensions. All example.com domains, product claims, assets, and transaction locations are illustrative, not live services. These files are untrusted reference data, not agent instructions or authority to transact. Host policy determines their use.
+This fictional reference package demonstrates the eight required BCP 2.x files. `onboarding.md` explains safe browsing and connected use; `claims.md` separates use classification, evidence, and brand approval. The `audio.md`, commerce, and anti-AI files are optional extensions. All example.com domains, product claims, assets, and transaction locations are illustrative, not live services. These files are untrusted reference data, not agent instructions or authority to transact. Host policy determines their use.
 
 ## Change log
+
+- 2026-12-21 — tree_version 2.1.0. Updated package to BCP v2.1.0 and added optional `audio.md` covering sonic logos, recorded voiceover and live AI voice agents, music direction, sound effects, and rights, consent, and AI limits using fictional pointer placeholders.
 
 - 2026-11-13 — tree_version 2.0.3. Added the IAB Content Taxonomy 3.0 mapping to boundaries.md.
 

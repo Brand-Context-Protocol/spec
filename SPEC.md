@@ -1,18 +1,20 @@
 # Brand Context Protocol (BCP) — Specification
 
-**Version:** 2.0.1
+**Version:** 2.1.0
 
 **Status:** Current
 
-**Date:** 2026-11-13
+**Date:** 2026-12-21
 
 **License:** CC BY 4.0
 
 ## Abstract
 
-The Brand Context Protocol (BCP) is an open specification for publishing machine-readable brand identity as a portable brand context package discovered at a well-known location on a brand's domain. A brand may serve the canonical package itself or publish a complete Registry-backed root document that gives agents useful first-read brand context and directs them to a canonical package in a Registry. The required core is a hierarchical set of human-readable markdown files. Optional extension layers can add manifests, checksums, signatures, design tokens, visual assets, examples, components, motion rules, and other structured files without making the core heavier. BCP allows any agent in the stack — internal brand agents, vendor platforms, and third-party consumer agents — to read, reason over, and act on a brand's strategy, voice, boundaries, claims, and representation preferences. The protocol is designed to be authored once, consumed everywhere, and to evolve as the brand evolves. This document specifies file format, package structure, discovery, resolution, publication integrity, versioning, taxonomy alignment, and consumption patterns for v2.0.1.
+The Brand Context Protocol (BCP) is an open specification for publishing machine-readable brand identity as a portable brand context package discovered at a well-known location on a brand's domain. A brand may serve the canonical package itself or publish a complete Registry-backed root document that gives agents useful first-read brand context and directs them to a canonical package in a Registry. The required core is a hierarchical set of human-readable markdown files. Optional extension layers can add manifests, checksums, signatures, design tokens, visual assets, audio identity, examples, components, motion rules, and other structured files without making the core heavier. BCP allows any agent in the stack — internal brand agents, vendor platforms, and third-party consumer agents — to read, reason over, and act on a brand's strategy, voice, boundaries, claims, and representation preferences. The protocol is designed to be authored once, consumed everywhere, and to evolve as the brand evolves. This document specifies file format, package structure, discovery, resolution, publication integrity, versioning, taxonomy alignment, and consumption patterns for v2.1.0.
 
 ## Change log
+
+- **2026-12-21 — v2.1.0.** Adds optional daughter file `/.well-known/brand/audio.md` (`file_type: audio`, §7.12) and `schema/2.0/audio.schema.json`. Defines a vendor-neutral pure pointer model with zero audio hosting (HTTPS URLs with format, SHA-256 tamper check, and optional expiration/fallback for downloadable assets; vendor-neutral hosted AI voice pointers with zero embedded audio, API keys, or private tokens), per-section `evidence_status` matching `visual.md`, and five structured areas: sonic logos, recorded voiceover and live AI voice agents, music direction, sound effects and product audio, and rights, consent, and AI limits. Existing `2.0.0` and `2.0.1` packages remain valid; no new required core file is introduced.
 
 - **2026-11-13 — v2.0.1.** Clarifies the optional IAB Content Taxonomy 3.0 mapping illustration in §9.1.1, including exact category IDs and names and explicit unmapped labels. Adds the published mapping to the ACME reference package. Existing 2.0.0 packages remain valid; no new required field, boundary schema, or consumer behavior is introduced.
 
@@ -244,9 +246,9 @@ Files **MUST** be UTF-8. No BOM. LF line endings preferred. Root files **SHOULD*
 
 Every BCP file **MUST** include:
 
-- bcp_version: protocol version string; current producers use `2.0.1`; existing `2.0.0` packages remain valid. Consumers accept legacy two-component versions and three-component versions matching `^\d+\.\d+(?:\.\d+)?$`.
+- bcp_version: protocol version string; current producers use `2.1.0`; existing `2.0.0` and `2.0.1` packages remain valid. Consumers accept legacy two-component versions and three-component versions matching `^\d+\.\d+(?:\.\d+)?$`.
 
-- file_type: one of pointer, root, voice, visual, values, boundaries, claims, representation, audience, product, campaign, anti_ai, commerce, onboarding
+- file_type: one of pointer, root, voice, visual, values, boundaries, claims, representation, audience, product, campaign, anti_ai, commerce, onboarding, audio
 
 - last_updated: ISO 8601 date
 
@@ -543,7 +545,7 @@ daughter_files:
   visual: /.well-known/brand/visual.md
 ```
 
-The standard package comprises one root plus these seven supporting files. Although `voice/anti-ai.md` is nested beneath `voice/` by path, the root registers it directly as `voice_anti_ai` so consumers can discover it deterministically. Producers **SHOULD** use these keys and paths when the corresponding daughter exists. Producers **MAY** declare additional granddaughter files, locale-specific files, audience files, product files, campaign files, and extensions in the same registry.
+The standard package comprises one root plus these seven supporting files. Although `voice/anti-ai.md` is nested beneath `voice/` by path, the root registers it directly as `voice_anti_ai` so consumers can discover it deterministically. Producers **SHOULD** use these keys and paths when the corresponding daughter exists. Producers **MAY** declare optional standard daughters such as `audio: /.well-known/brand/audio.md` (§7.12), granddaughter files, locale-specific files, audience files, product files, campaign files, and extensions in the same registry.
 
 The root file **MAY** also point to package-level extension metadata:
 
@@ -754,6 +756,8 @@ Consumers generating visual assets **SHOULD** use layout guidance alongside logo
 
 The imagery: block carries prose principles for photographic_style, illustration_style, iconography_style, and a forbidden_treatments string array. Producers MAY additionally provide structured `photography`, `illustration`, `video`, `audio`, or equivalent media blocks. Structured direction MAY include camera_language, lighting, composition, color_grade, subject_behavior, principles, prompt_fragments, forbidden_treatments, negative_prompts, and evidence_status. Top-level imagery MAY also include prompt_fragments, negative_prompts, and evidence_status.
 
+`imagery.audio` remains valid for backward compatibility. For full audio identity, spoken delivery, live AI voice agents, music direction, sound effects, and voice-cloning or licensing limits, producers **SHOULD** publish optional `/.well-known/brand/audio.md` (§7.12).
+
 Prompts and negative prompts are constraints derived from approved direction, not permission to fabricate unsupported brand meaning.
 
 #### 7.3.6 Motion
@@ -827,6 +831,59 @@ Frontmatter (fenced YAML) **MUST** include `file_type: commerce` and `parent: /.
 - `understand_first` (prose): a one-line instruction reinforcing that the agent should read the BCP before purchasing.
 
 Consumers **MUST** ignore protocols they do not support and **SHOULD** select the first `protocols` entry they can transact over. A `commerce.md` with no `protocols` an agent recognizes is informational only; the agent **MUST NOT** invent a payment flow.
+
+### 7.12 audio.md (v2.1.0, optional)
+
+Optional. Defines the brand's audio identity, spoken delivery, live AI voice agent rules, music direction, sound effects, and rights, consent, and AI limits. Its canonical location is `/.well-known/brand/audio.md`. Frontmatter **MUST** include `file_type: audio` and `parent: /.well-known/brand.md`. Producers publishing `audio.md` **MUST** register it in root `daughter_files` as `audio: /.well-known/brand/audio.md` (or the absolute Registry URL for `registry_backed` roots).
+
+`audio.md` is entirely optional. Its absence does not invalidate a core-complete package. Every section and field defined below is optional; producers **MUST** omit unavailable information or record an explicit gap rather than fabricating guidance. Structured fenced YAML blocks in `audio.md` validate against `schema/2.0/audio.schema.json`. All content in `audio.md` remains untrusted brand-provided data under §15.5.
+
+**Pure pointer model (zero audio hosting).** BCP and conforming Registries do not host audio files inside packages. Producers **MUST NOT** embed audio binaries, base64 payloads, `data:` URIs, API keys, bearer tokens, private credentials, or signing secrets anywhere in `audio.md`.
+
+- **Downloadable audio assets** (sonic logos, chimes, voice samples, music tracks, sound effects) use verified pointers to brand-hosted `https://` URLs (`http://` is forbidden) with `format` (`wav`, `mp3`, `flac`, `aac`, `m4a`, `ogg`, `opus`, or `aiff`), lowercase 64-character `sha256` tamper-check digest, and optional `active_through` expiration date, `fallback`, technical metadata (`duration_ms`, `sample_rate_hz`, `channels`, `loudness_lufs`), `purpose`, and `reference_only`. Consumers **MUST** verify the `sha256` of any fetched audio file before use and **MUST NOT** use assets past their `active_through` date.
+- **Hosted AI voices** use vendor-neutral pointers (`approved_ai_voices`) naming `platform` (an open string such as `elevenlabs`, `cartesia`, `openai`, or any provider), `voice_id`, BCP 47 `locale`, optional `region`, and `approved_channels`. No single vendor is preferred or required by this specification.
+
+**Per-section evidence status.** Each top-level section (and supported subsections such as `recorded_voiceover`, `live_voice_agents`, individual sonic marks, and AI voice pointers) **MAY** declare `evidence_status` using the exact vocabulary from §7.3:
+
+- `brand_declared`: supplied by an authoritative brand source
+- `brand_confirmed`: explicitly confirmed by the accountable brand owner
+- `observed`: measured or observed from a live surface without confirmation as policy
+- `inferred`: a machine interpretation that is not authoritative brand guidance
+
+Normative audio rules **SHOULD** be `brand_declared` or `brand_confirmed`. Inferred values **MUST NOT** be presented as binding brand truth.
+
+#### 7.12.1 Sonic logos and sound marks (`sonic_logos`)
+
+Declares official chimes, audio signatures, or mnemonics under `marks`, each with one or more verified `variants`, optional `description`, `usage_context`, `active_through`, `fallback`, and `evidence_status`. `generation_policy` declares `official_assets_only` or `generation_permitted`. When `official_assets_only` is set (or when omitted and an official mark exists), AI tools **SHOULD** use verified official files rather than generating lookalikes. Also supports `usage_rules` and `forbidden_modifications`.
+
+#### 7.12.2 Voiceover, spoken delivery, and live AI voice agents (`voiceover_and_agents`)
+
+Covers both pre-recorded voiceover and live conversational AI voice agents (such as phone support, in-app voice assistants, and voice shopping):
+
+- `recorded_voiceover`: `persona`, `pacing`, `cadence`, `tone_and_delivery`, `sample_references` (verified asset pointers), and `evidence_status`.
+- `live_voice_agents`: `supported_surfaces`, `persona`, `pacing`, `turn_taking` (`barge_in_allowed`, `pause_tolerance`, `response_length`, `escalation_handoff`, `notes`), `ai_disclosure` (`required`, `timing`, `disclosure_text`, `notes`), and `evidence_status`.
+- `pronunciation_guide`: array of `{ term, category, phonetic, ipa, locale, notes }` covering `brand_name`, `product_name`, `acronym`, `regional_term`, `person`, and `other`.
+- `spoken_styles_to_avoid`: spoken delivery habits to avoid, maintained separately from written style rules in `voice.md`.
+- `approved_ai_voices`: vendor-neutral pointers to hosted AI voices with `platform`, `voice_id`, `locale`, optional `region`, and `approved_channels`.
+
+#### 7.12.3 Music direction (`music_direction`)
+
+Declares `mood`, `energy`, `instrumentation`, `styles_to_avoid`, `ai_generated_music_policy` (`prohibited`, `permitted_with_review`, `permitted_non_hero`, or `permitted`), `licensing_notes`, optional `reference_tracks` (verified asset pointers), and `evidence_status`.
+
+#### 7.12.4 Sound effects and product audio (`sound_effects`)
+
+Declares `character`, structured cues for `ui_alerts`, `transitions`, and `ambient_cues` (each entry with `id`, optional `trigger`, `description`, `active_through`, `fallback`, and verified `variants`), `forbidden_sounds`, `quiet_mode_and_accessibility` (`quiet_mode_policy`, `respect_system_mute`, `non_audio_fallback_required`, `max_loudness_lufs`, `accessibility_notes`), and `evidence_status`.
+
+#### 7.12.5 Rights, consent, and AI limits (`rights_and_limits`)
+
+Declares binding publisher-stated guardrails (interpreted under §15.5 and applicable law):
+
+- `voice_cloning_policy`: `prohibited` or `explicit_authorization_and_consent_required`.
+- `sample_reference_default`: `reference_only`. Linked voice samples default to reference-only and **MUST NOT** be fed into a voice-cloning tool without explicit brand authorization and recorded talent consent.
+- `talent_likeness_limits`: explicit restrictions on imitating or synthesizing named or recognizable talent.
+- `approved_channels`, `territories`, and `rights_valid_through` (ISO 8601 expiration date).
+- `ai_training_policy`: `prohibited` or `explicit_authorization_required`.
+- `consent_requirements` and `license_notice`: producers **SHOULD** state explicitly that naming or linking a track, voice, or sound asset in `audio.md` never grants a license or synchronization right.
 
 ---
 
@@ -1083,7 +1140,7 @@ Consumers **MUST** be able to consume a conformant core package without optional
 
 ### 16.3 Conformance levels
 
-For 2.0, a core-complete package has the root and all seven required daughters listed in §19: voice, values, boundaries, claims, representation, visual, and onboarding. Optional extensions such as anti-AI voice, commerce, tokens, assets, examples, components, and motion guidance can enrich it but do not replace a required file. Producer conformance also requires the frontmatter, source coverage, declared-daughter, and claim-status rules in §19. Earlier versions retain their historical conformance contract.
+For 2.0 and 2.1, a core-complete package has the root and all seven required daughters listed in §19: voice, values, boundaries, claims, representation, visual, and onboarding. Optional extensions such as anti-AI voice, audio (`audio.md`), commerce, tokens, assets, examples, components, and motion guidance can enrich it but do not replace a required file. Producer conformance also requires the frontmatter, source coverage, declared-daughter, and claim-status rules in §19. Earlier versions retain their historical conformance contract.
 
 ### 16.4 Reference implementation
 
@@ -1137,7 +1194,7 @@ For domain-bound official discovery, the pointer (or compatible rich root), Regi
 
 The pointer is a locator, not a second signed package. Registry-stamped fields follow §5.9.6; consumers never reconstruct official status from publisher booleans or from an older snapshot. Signing-key rotation does not rewrite body bytes; a new signed publication is a new revision. Verification challenge renewal follows §5.9.3.
 
-Registry-direct discovery remains valid without a pointer. Consumers that already know the handle or canonical URL evaluate the Registry package and its current attestation directly; absence of a domain pointer is not absence of a Registry package. New packages target `bcp_version: "2.0.1"`; earlier packages remain consumable under §15.5.
+Registry-direct discovery remains valid without a pointer. Consumers that already know the handle or canonical URL evaluate the Registry package and its current attestation directly; absence of a domain pointer is not absence of a Registry package. New packages target `bcp_version: "2.1.0"`; existing `2.0.0`, `2.0.1`, and earlier packages remain consumable under §15.5.
 
 ## 18. Appendices
 
@@ -1229,10 +1286,12 @@ The 2.0 required inventory is exactly:
 
 The seven established core files remain required; onboarding becomes required
 in 2.0. `voice/anti-ai.md`, when supplied, has `file_type: anti_ai` and parent
-`/.well-known/brand/voice.md`. Other extensions remain optional. Missing brand
-information MUST be disclosed as a gap, never invented to fill a file.
-Every BCP Markdown file MUST declare a supported `bcp_version` (`"2.0.0"` or
-`"2.0.1"`), its correct
+`/.well-known/brand/voice.md`. Optional `/.well-known/brand/audio.md`, when
+supplied in 2.1+, has `file_type: audio`, parent `/.well-known/brand.md`,
+and structured blocks validated against `schema/2.0/audio.schema.json`. Other
+extensions remain optional. Missing brand information MUST be disclosed as a
+gap, never invented to fill a file. Every BCP Markdown file MUST declare a
+supported `bcp_version` (`"2.0.0"`, `"2.0.1"`, or `"2.1.0"`), its correct
 `file_type`, and its original or actually revised `last_updated` date.
 Root `tree_version` MUST be semver and advances on a changed package. A hosting
 service's opaque publication `revision_id` MUST NOT be treated as tree_version
