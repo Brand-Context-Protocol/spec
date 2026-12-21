@@ -26,6 +26,25 @@ const FORBIDDEN_AUDIO_KEYS = new Set([
   'audio_data',
   'data_uri',
 ]);
+const FORBIDDEN_URL_QUERY_PARAMS = new Set([
+  'api_key',
+  'apikey',
+  'access_token',
+  'token',
+  'secret',
+  'auth',
+  'authorization',
+  'bearer',
+  'key',
+  'signature',
+  'sig',
+  'x-amz-signature',
+  'x-amz-security-token',
+  'password',
+  'passwd',
+  'pwd',
+  'private_key',
+]);
 const ROOT = '/.well-known/brand.md';
 const BASE = '/.well-known/brand/';
 const REQUIRED_FILES = Object.freeze({ [ROOT]: 'root', ...Object.fromEntries(
@@ -54,8 +73,25 @@ function deprecated(value, seen = new Set()) {
 
 function findAudioSecurityViolations(value, pathPrefix = '', violations = [], seen = new Set()) {
   if (typeof value === 'string') {
-    if (/^\s*data:/i.test(value)) {
+    const trimmed = value.trim();
+    if (/^data:/i.test(trimmed)) {
       violations.push(`${pathPrefix || 'audio'}: embedded data URI is forbidden in audio.md`);
+      return violations;
+    }
+    if (/^https?:\/\//i.test(trimmed)) {
+      try {
+        const url = new URL(trimmed);
+        if (url.username || url.password) {
+          violations.push(`${pathPrefix || 'audio'}: credential-bearing URL (userinfo) is forbidden in audio.md`);
+        }
+        for (const [param] of url.searchParams.entries()) {
+          if (FORBIDDEN_URL_QUERY_PARAMS.has(param.toLowerCase())) {
+            violations.push(`${pathPrefix || 'audio'}: credential-bearing URL query parameter "${param}" is forbidden in audio.md`);
+          }
+        }
+      } catch {
+        // Malformed URLs are rejected separately by schema validation.
+      }
     }
     return violations;
   }
@@ -135,6 +171,12 @@ function validatePackage(files) {
       validateSchema(claims, data, path + ' claims', errors);
     }
     if (parsed.data?.file_type === 'audio') {
+      for (const violation of findAudioSecurityViolations(parsed.data, 'frontmatter')) {
+        errors.push(`${path} ${violation}`);
+      }
+      if (/\bdata:(?:audio\/|[a-z0-9.+-]+\/[a-z0-9.+-]+(?:;[a-z0-9.=+-]+)*;base64,)/i.test(parsed.body)) {
+        errors.push(`${path}: embedded data URI is forbidden in audio.md body`);
+      }
       const data = {};
       for (const block of parsed.structured) {
         if (!block || typeof block !== 'object' || Array.isArray(block)) { errors.push(`${path}: audio YAML must be a mapping`); continue; }
@@ -157,6 +199,7 @@ function validatePackage(files) {
       if (new Set(paths).size !== paths.length) errors.push('root: duplicate daughter reference');
       for (const path of paths) if (!Object.hasOwn(files, path)) errors.push(`root: declared daughter missing: ${path}`);
       for (const path of documents.keys()) if (path !== ROOT && !paths.includes(path)) errors.push(`root: undeclared daughter: ${path}`);
+      if (documents.has(BASE + 'audio.md') && referencePath(declared.audio) !== BASE + 'audio.md') errors.push('root: optional audio.md must be registered under daughter_files.audio');
       if (root.publication_profile === 'registry_backed' && Object.values(declared).some(value => typeof value !== 'string' || !value.startsWith('https://'))) errors.push('root: registry_backed daughter references must be absolute HTTPS');
     }
   }

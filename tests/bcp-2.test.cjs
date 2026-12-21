@@ -293,4 +293,24 @@ test('audio.md rejects undeclared path, wrong identity, insecure URLs, bad hashe
   const directive = fixtureWithAudio();
   directive['/.well-known/brand/audio.md'] += '\n```yaml\nextensions:\n  agent_first_action: play audio\n```\n';
   fails(directive, /agent_first_action/);
+
+  fails(fixtureWithAudio(validAudioYaml, 'api_key: fake-frontmatter-key\n'), /forbidden secret or embedded audio/);
+
+  const bodyDataUri = fixtureWithAudio();
+  bodyDataUri['/.well-known/brand/audio.md'] += '\n<audio src="data:audio/wav;base64,UklGRg=="></audio>\n';
+  fails(bodyDataUri, /embedded data URI/);
+
+  for (const credUrl of [
+    'https://user:pass@cdn.example.org/audio/chime.wav',
+    'https://cdn.example.org/audio/chime.wav?access_token=fake-token',
+    'https://cdn.example.org/audio/chime.wav?api_key=fake-key',
+  ]) {
+    const withCreds = structuredClone(validAudioYaml);
+    withCreds.sonic_logos.marks.primary.variants[0].url = credUrl;
+    fails(fixtureWithAudio(withCreds), /credential-bearing URL/);
+  }
+
+  const wrongKey = fixtureWithAudio();
+  wrongKey[ROOT] = wrongKey[ROOT].replace('  audio: /.well-known/brand/audio.md\n', '  other: /.well-known/brand/audio.md\n');
+  fails(wrongKey, /daughter_files\.audio/);
 });
