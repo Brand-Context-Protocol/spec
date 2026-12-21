@@ -313,4 +313,22 @@ test('audio.md rejects undeclared path, wrong identity, insecure URLs, bad hashe
   const wrongKey = fixtureWithAudio();
   wrongKey[ROOT] = wrongKey[ROOT].replace('  audio: /.well-known/brand/audio.md\n', '  other: /.well-known/brand/audio.md\n');
   fails(wrongKey, /daughter_files\.audio/);
+
+  for (const bodySnippet of [
+    '[sample](https://user:pass@cdn.example.org/a.wav)',
+    '<audio src="https://cdn.example.org/a.wav?access_token=fake-token"></audio>',
+    '[sample](https://cdn.example.org/a.wav?api_key=fake-key)',
+  ]) {
+    const withBodyCredUrl = fixtureWithAudio();
+    withBodyCredUrl['/.well-known/brand/audio.md'] += `\n${bodySnippet}\n`;
+    fails(withBodyCredUrl, /credential-bearing URL/);
+  }
+
+  const bodySecret = fixtureWithAudio();
+  bodySecret['/.well-known/brand/audio.md'] += '\napi_key: fake-body-key\n';
+  fails(bodySecret, /forbidden secret or embedded audio/);
+
+  const embeddedYamlUrl = structuredClone(validAudioYaml);
+  embeddedYamlUrl.extensions = { notes: 'Fetch https://cdn.example.org/a.wav?api_key=fake-key' };
+  fails(fixtureWithAudio(embeddedYamlUrl), /credential-bearing URL/);
 });

@@ -71,28 +71,41 @@ function deprecated(value, seen = new Set()) {
   return Object.keys(value).some(k => k === 'agent_first_action' || deprecated(value[k], seen));
 }
 
+function scanAudioTextForSecurityViolations(text, label, violations, { checkSecretAssignments = false } = {}) {
+  const trimmed = text.trim();
+  if (/^data:/i.test(trimmed) || /\bdata:(?:audio\/|[a-z0-9.+-]+\/[a-z0-9.+-]+(?:;[a-z0-9.=+-]+)*;base64,)/i.test(text)) {
+    violations.push(`${label}: embedded data URI is forbidden in audio.md`);
+  }
+  const urls = text.match(/https?:\/\/[^\s<>"'`)\]]+/gi) || [];
+  for (const rawUrl of urls) {
+    const candidate = rawUrl.replace(/[.,;:!?]+$/, '');
+    try {
+      const url = new URL(candidate);
+      if (url.username || url.password) {
+        violations.push(`${label}: credential-bearing URL (userinfo) is forbidden in audio.md`);
+      }
+      for (const [param] of url.searchParams.entries()) {
+        if (FORBIDDEN_URL_QUERY_PARAMS.has(param.toLowerCase())) {
+          violations.push(`${label}: credential-bearing URL query parameter "${param}" is forbidden in audio.md`);
+        }
+      }
+    } catch {
+      // Malformed URLs are rejected separately by schema validation.
+    }
+  }
+  if (checkSecretAssignments) {
+    if (/^\s*(?:[-*]\s+)?["']?(api_key|access_token|private_key|bearer_token|audio_base64|audio_data|data_uri|authorization|secret|token)["']?\s*[:=]\s*\S+/gim.test(text)) {
+      violations.push(`${label}: forbidden secret or embedded audio assignment in audio.md`);
+    }
+    if (/\bauthorization\s*:\s*bearer\s+\S+/i.test(text)) {
+      violations.push(`${label}: forbidden bearer credential in audio.md`);
+    }
+  }
+}
+
 function findAudioSecurityViolations(value, pathPrefix = '', violations = [], seen = new Set()) {
   if (typeof value === 'string') {
-    const trimmed = value.trim();
-    if (/^data:/i.test(trimmed)) {
-      violations.push(`${pathPrefix || 'audio'}: embedded data URI is forbidden in audio.md`);
-      return violations;
-    }
-    if (/^https?:\/\//i.test(trimmed)) {
-      try {
-        const url = new URL(trimmed);
-        if (url.username || url.password) {
-          violations.push(`${pathPrefix || 'audio'}: credential-bearing URL (userinfo) is forbidden in audio.md`);
-        }
-        for (const [param] of url.searchParams.entries()) {
-          if (FORBIDDEN_URL_QUERY_PARAMS.has(param.toLowerCase())) {
-            violations.push(`${pathPrefix || 'audio'}: credential-bearing URL query parameter "${param}" is forbidden in audio.md`);
-          }
-        }
-      } catch {
-        // Malformed URLs are rejected separately by schema validation.
-      }
-    }
+    scanAudioTextForSecurityViolations(value, pathPrefix || 'audio', violations);
     return violations;
   }
   if (!value || typeof value !== 'object' || seen.has(value)) return violations;
@@ -171,11 +184,14 @@ function validatePackage(files) {
       validateSchema(claims, data, path + ' claims', errors);
     }
     if (parsed.data?.file_type === 'audio') {
+      const securityViolations = new Set();
       for (const violation of findAudioSecurityViolations(parsed.data, 'frontmatter')) {
-        errors.push(`${path} ${violation}`);
+        securityViolations.add(violation);
       }
-      if (/\bdata:(?:audio\/|[a-z0-9.+-]+\/[a-z0-9.+-]+(?:;[a-z0-9.=+-]+)*;base64,)/i.test(parsed.body)) {
-        errors.push(`${path}: embedded data URI is forbidden in audio.md body`);
+      const bodyViolations = [];
+      scanAudioTextForSecurityViolations(parsed.body, 'body', bodyViolations, { checkSecretAssignments: true });
+      for (const violation of bodyViolations) {
+        securityViolations.add(violation);
       }
       const data = {};
       for (const block of parsed.structured) {
@@ -186,6 +202,9 @@ function validatePackage(files) {
         }
       }
       for (const violation of findAudioSecurityViolations(data)) {
+        securityViolations.add(violation);
+      }
+      for (const violation of securityViolations) {
         errors.push(`${path} ${violation}`);
       }
       validateSchema(audio, data, path + ' audio', errors);
