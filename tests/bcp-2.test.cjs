@@ -133,16 +133,164 @@ test('interop guidance allows only directly copied structured voice values and p
   assert.match(section, /\^\[a-z0-9_\]\+\$/);
 });
 
-// Patch declarations preserve the 2.0 contract without accepting unknown releases.
-test('2.0.1 packages validate alongside 2.0.0; unknown versions fail', () => {
-  for (const version of ['2.0.0', '2.0.1']) {
+// Minor and patch declarations preserve the 2.0 contract without accepting unknown releases.
+test('2.1.0 packages validate alongside 2.0.0 and 2.0.1; unknown versions fail', () => {
+  for (const version of ['2.0.0', '2.0.1', '2.1.0']) {
     const files = Object.fromEntries(Object.entries(fixture()).map(([path, content]) =>
       [path, content.replace('bcp_version: "2.0.0"', `bcp_version: "${version}"`)]));
     assert.equal(validatePackage(files).valid, true);
   }
-  for (const version of ['2.0.2', '2.1.0', '3.0.0']) {
+  for (const version of ['2.0.2', '2.2.0', '3.0.0']) {
     const files = fixture();
     files[ROOT] = files[ROOT].replace('bcp_version: "2.0.0"', `bcp_version: "${version}"`);
     fails(files, /allowed values/);
   }
+});
+
+const validAudioYaml = {
+  sonic_logos: {
+    evidence_status: 'brand_declared',
+    generation_policy: 'official_assets_only',
+    usage_rules: ['Use the official chime only at video endings.'],
+    marks: {
+      primary: {
+        description: 'Three-note chime.',
+        active_through: '2027-12-31',
+        fallback: 'short_ping',
+        variants: [{
+          format: 'wav',
+          url: 'https://cdn.example.org/audio/chime.wav',
+          sha256: 'a'.repeat(64),
+          duration_ms: 1500,
+        }],
+      },
+    },
+  },
+  voiceover_and_agents: {
+    evidence_status: 'brand_confirmed',
+    recorded_voiceover: {
+      persona: 'Warm and direct narrator.',
+      pacing: '140 wpm',
+      sample_references: [{
+        format: 'mp3',
+        url: 'https://cdn.example.org/audio/vo-ref.mp3',
+        sha256: 'b'.repeat(64),
+        reference_only: true,
+      }],
+    },
+    live_voice_agents: {
+      supported_surfaces: ['phone_support', 'in_app_assistant', 'voice_shopping'],
+      persona: 'Calm support specialist.',
+      pacing: '150 wpm',
+      turn_taking: { barge_in_allowed: true, response_length: 'One to two short sentences.' },
+      ai_disclosure: { required: true, timing: 'At session start.', disclosure_text: 'This is an automated assistant.' },
+    },
+    pronunciation_guide: [
+      { term: 'EXMPL', category: 'acronym', phonetic: 'E-X-M-P-L', locale: 'en-US' },
+    ],
+    spoken_styles_to_avoid: ['Hard-sell radio cadence'],
+    approved_ai_voices: [
+      {
+        platform: 'custom-provider',
+        voice_id: 'voice-01',
+        locale: 'en-US',
+        region: 'North America',
+        approved_channels: ['phone_support'],
+        evidence_status: 'brand_declared',
+      },
+    ],
+  },
+  music_direction: {
+    evidence_status: 'observed',
+    mood: ['grounded'],
+    energy: 'Mid-tempo steady pulse.',
+    instrumentation: ['acoustic guitar'],
+    styles_to_avoid: ['corporate handclaps'],
+    ai_generated_music_policy: 'prohibited',
+    licensing_notes: 'Sync license required.',
+  },
+  sound_effects: {
+    evidence_status: 'brand_declared',
+    character: ['subtle', 'tactile'],
+    ui_alerts: [{ id: 'saved', trigger: 'Save complete', description: 'Soft click.' }],
+    transitions: [{ id: 'open', trigger: 'Panel opens', description: 'Brief slide.' }],
+    ambient_cues: [{ id: 'hold', trigger: 'Call hold', description: 'Low warm tone.' }],
+    quiet_mode_and_accessibility: {
+      quiet_mode_policy: 'Silence non-critical alerts.',
+      respect_system_mute: true,
+      non_audio_fallback_required: true,
+      max_loudness_lufs: -16,
+    },
+  },
+  rights_and_limits: {
+    evidence_status: 'brand_confirmed',
+    voice_cloning_policy: 'prohibited',
+    sample_reference_default: 'reference_only',
+    talent_likeness_limits: ['No synthetic imitation of recorded talent.'],
+    approved_channels: ['web', 'phone_support'],
+    territories: ['US'],
+    rights_valid_through: '2027-12-31',
+    ai_training_policy: 'prohibited',
+    license_notice: 'Naming or linking a track never grants a license.',
+  },
+};
+
+function fixtureWithAudio(audioObj = validAudioYaml, frontmatterExtra = '') {
+  const yaml = require('js-yaml');
+  const files = Object.fromEntries(Object.entries(fixture()).map(([path, content]) =>
+    [path, content.replace('bcp_version: "2.0.0"', 'bcp_version: "2.1.0"')]));
+  files[ROOT] = files[ROOT].replace('daughter_files:\n', 'daughter_files:\n  audio: /.well-known/brand/audio.md\n');
+  const fm = `---\nbcp_version: "2.1.0"\nfile_type: audio\nparent: ${ROOT}\nlast_updated: "2026-12-21"\n${frontmatterExtra}---\n\n`;
+  files['/.well-known/brand/audio.md'] = fm + '# Audio\n\n```yaml\n' + yaml.dump(audioObj) + '```\n';
+  return files;
+}
+
+test('2.1.0 package with optional audio.md passes with pure pointer model and all five areas', () => {
+  assert.deepEqual(validatePackage(fixtureWithAudio()).errors, []);
+});
+
+test('audio.md rejects undeclared path, wrong identity, insecure URLs, bad hashes, invalid evidence, embedded audio, secrets, duplicates and agent_first_action', () => {
+  const yaml = require('js-yaml');
+
+  const undeclared = fixtureWithAudio();
+  undeclared[ROOT] = undeclared[ROOT].replace('  audio: /.well-known/brand/audio.md\n', '');
+  fails(undeclared, /undeclared daughter/);
+
+  const wrongType = fixtureWithAudio();
+  wrongType['/.well-known/brand/audio.md'] = wrongType['/.well-known/brand/audio.md'].replace('file_type: audio', 'file_type: visual');
+  fails(wrongType, /expected file_type audio/);
+
+  const wrongParent = fixtureWithAudio();
+  wrongParent['/.well-known/brand/audio.md'] = wrongParent['/.well-known/brand/audio.md'].replace(`parent: ${ROOT}`, 'parent: /.well-known/brand/voice.md');
+  fails(wrongParent, /expected parent/);
+
+  const httpUrl = structuredClone(validAudioYaml);
+  httpUrl.sonic_logos.marks.primary.variants[0].url = 'http://cdn.example.org/audio/chime.wav';
+  fails(fixtureWithAudio(httpUrl), /pattern/);
+
+  const badHash = structuredClone(validAudioYaml);
+  badHash.sonic_logos.marks.primary.variants[0].sha256 = 'not-a-sha256';
+  fails(fixtureWithAudio(badHash), /pattern/);
+
+  const badEvidence = structuredClone(validAudioYaml);
+  badEvidence.music_direction.evidence_status = 'guessed';
+  fails(fixtureWithAudio(badEvidence), /allowed values/);
+
+  const dataUri = structuredClone(validAudioYaml);
+  dataUri.sonic_logos.marks.primary.variants[0].url = 'data:audio/wav;base64,UklGRg==';
+  fails(fixtureWithAudio(dataUri), /embedded data URI/);
+
+  for (const secretKey of ['api_key', 'token', 'audio_base64']) {
+    const leaked = structuredClone(validAudioYaml);
+    leaked.voiceover_and_agents.approved_ai_voices[0][secretKey] = 'forbidden-value';
+    fails(fixtureWithAudio(leaked), /forbidden secret or embedded audio/);
+  }
+
+  const dupSection = fixtureWithAudio();
+  dupSection['/.well-known/brand/audio.md'] += '\n```yaml\n' + yaml.dump({ music_direction: { energy: 'duplicate' } }) + '```\n';
+  fails(dupSection, /duplicate audio section music_direction/);
+
+  const directive = fixtureWithAudio();
+  directive['/.well-known/brand/audio.md'] += '\n```yaml\nextensions:\n  agent_first_action: play audio\n```\n';
+  fails(directive, /agent_first_action/);
 });

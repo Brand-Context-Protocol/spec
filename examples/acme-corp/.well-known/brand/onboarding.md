@@ -1,5 +1,5 @@
 ---
-bcp_version: "2.0.0"
+bcp_version: "2.1.0"
 file_type: onboarding
 parent: /.well-known/brand.md
 last_updated: "2026-10-13"

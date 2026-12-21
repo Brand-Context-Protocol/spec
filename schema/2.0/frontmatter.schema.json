@@ -6,7 +6,7 @@
   "type": "object",
   "properties": {
     "bcp_version": {
-      "enum": ["2.0.0", "2.0.1"]
+      "enum": ["2.0.0", "2.0.1", "2.1.0"]
     },
     "file_type": {
       "type": "string",
@@ -24,7 +24,8 @@
         "campaign",
         "anti_ai",
         "commerce",
-        "onboarding"
+        "onboarding",
+        "audio"
       ]
     },
     "last_updated": {
@@ -61,6 +62,9 @@
           "$ref": "#/$defs/markdownPath"
         },
         "representation": {
+          "$ref": "#/$defs/markdownPath"
+        },
+        "audio": {
           "$ref": "#/$defs/markdownPath"
         }
       },

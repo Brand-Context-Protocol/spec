@@ -1,3 +1,7 @@
+# BCP 2.1.0 — 2026-12-21
+
+Adds optional `/.well-known/brand/audio.md` (`file_type: audio`, §7.12) and `schema/2.0/audio.schema.json` using a vendor-neutral pure pointer model (verified brand-hosted HTTPS asset URLs with SHA-256 and optional expiration/fallback; vendor-neutral hosted AI voice pointers; zero embedded audio, API keys, or private tokens), per-section `evidence_status` matching `visual.md`, and five structured areas: sonic logos, recorded voiceover and live AI voice agents, music direction, sound effects and product audio, and rights, consent, and AI limits. Existing `2.0.0` and `2.0.1` packages remain valid; no new required core file is introduced.
+
 # BCP 2.0.0 — 2026-10-09
 
 Versioned delivery contract, required onboarding/source coverage, independent claim statuses, exact response scope and reference package/delivery validator. Explicit migration mapping preserves historic bytes and approval meanings.

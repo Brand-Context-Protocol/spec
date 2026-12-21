@@ -1,5 +1,5 @@
 ---
-bcp_version: "2.0.0"
+bcp_version: "2.1.0"
 file_type: voice
 last_updated: "2026-10-17"
 parent: /.well-known/brand.md

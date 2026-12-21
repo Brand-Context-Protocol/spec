@@ -6,12 +6,26 @@ const { createHash } = require('node:crypto');
 const frontmatterSchema = require('../schema/2.0/frontmatter.schema.json');
 const claimsSchema = require('../schema/2.0/claims.schema.json');
 const deliverySchema = require('../schema/2.0/delivery.schema.json');
+const audioSchema = require('../schema/2.0/audio.schema.json');
 
 const ajv = new Ajv({ allErrors: true, strict: false });
 addFormats(ajv);
 const frontmatter = ajv.compile(frontmatterSchema);
 const claims = ajv.compile(claimsSchema);
 const delivery = ajv.compile(deliverySchema);
+const audio = ajv.compile(audioSchema);
+const FORBIDDEN_AUDIO_KEYS = new Set([
+  'api_key',
+  'secret',
+  'token',
+  'access_token',
+  'private_key',
+  'authorization',
+  'bearer_token',
+  'audio_base64',
+  'audio_data',
+  'data_uri',
+]);
 const ROOT = '/.well-known/brand.md';
 const BASE = '/.well-known/brand/';
 const REQUIRED_FILES = Object.freeze({ [ROOT]: 'root', ...Object.fromEntries(
@@ -36,6 +50,29 @@ function deprecated(value, seen = new Set()) {
   if (!value || typeof value !== 'object' || seen.has(value)) return false;
   seen.add(value);
   return Object.keys(value).some(k => k === 'agent_first_action' || deprecated(value[k], seen));
+}
+
+function findAudioSecurityViolations(value, pathPrefix = '', violations = [], seen = new Set()) {
+  if (typeof value === 'string') {
+    if (/^\s*data:/i.test(value)) {
+      violations.push(`${pathPrefix || 'audio'}: embedded data URI is forbidden in audio.md`);
+    }
+    return violations;
+  }
+  if (!value || typeof value !== 'object' || seen.has(value)) return violations;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => findAudioSecurityViolations(item, `${pathPrefix}[${index}]`, violations, seen));
+    return violations;
+  }
+  for (const [key, entry] of Object.entries(value)) {
+    const nextPath = pathPrefix ? `${pathPrefix}.${key}` : key;
+    if (FORBIDDEN_AUDIO_KEYS.has(key.toLowerCase())) {
+      violations.push(`${nextPath}: forbidden secret or embedded audio field in audio.md`);
+    }
+    findAudioSecurityViolations(entry, nextPath, violations, seen);
+  }
+  return violations;
 }
 
 function parseDocument(path, text, errors) {
@@ -77,7 +114,9 @@ function validatePackage(files) {
     const parsed = parseDocument(path, text, errors);
     if (!parsed) continue;
     documents.set(path, parsed);
-    const expected = REQUIRED_FILES[path] ?? (path === BASE + 'voice/anti-ai.md' ? 'anti_ai' : null);
+    const expected = REQUIRED_FILES[path]
+      ?? (path === BASE + 'voice/anti-ai.md' ? 'anti_ai' : null)
+      ?? (path === BASE + 'audio.md' ? 'audio' : null);
     if (expected && parsed.data?.file_type !== expected) errors.push(`${path}: expected file_type ${expected}`);
     if (path !== ROOT) {
       const parent = path === BASE + 'voice/anti-ai.md' ? BASE + 'voice.md' : ROOT;
@@ -94,6 +133,20 @@ function validatePackage(files) {
         }
       }
       validateSchema(claims, data, path + ' claims', errors);
+    }
+    if (parsed.data?.file_type === 'audio') {
+      const data = {};
+      for (const block of parsed.structured) {
+        if (!block || typeof block !== 'object' || Array.isArray(block)) { errors.push(`${path}: audio YAML must be a mapping`); continue; }
+        for (const [section, records] of Object.entries(block)) {
+          if (Object.hasOwn(data, section)) errors.push(`${path}: duplicate audio section ${section}`);
+          data[section] = records;
+        }
+      }
+      for (const violation of findAudioSecurityViolations(data)) {
+        errors.push(`${path} ${violation}`);
+      }
+      validateSchema(audio, data, path + ' audio', errors);
     }
   }
   const root = documents.get(ROOT)?.data;
